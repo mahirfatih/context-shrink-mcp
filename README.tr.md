@@ -451,10 +451,23 @@ OpenCode pencereyi bir yönde şaşırır:
   ayırdığı pay; sunucunun `max_tokens` değerini aşmamalıdır.
 
 > **oMLX 0.8.2'ye karşı ölçülerek doğrulandı (2026-12-03).** `max_context_window`
-> yalnızca **prompt'u** sınırlar; prompt + completion toplamı değildir. 65 000
-> prompt token'ı ve `max_tokens: 8192` (toplam 73 192) içeren istek kabul edilip
-> normal yanıtlanıyor. Sadece-prompt tavanı ise
-> `Prompt is too long: 100012 tokens > 65536 maximum context length` ile reddediyor.
+> yalnızca **prompt'u** sınırlar; prompt + completion toplamı değildir.
+>
+> Sınır, canlı sunucuda prompt boyutu değiştirilerek ölçüldü:
+>
+> | Prompt token | `max_tokens` | Prompt + yanıt | Sonuç |
+> | ---: | ---: | ---: | :--- |
+> | 52 000 | 4096 | 56 096 | ✅ yanıtlandı |
+> | 60 012 | 8192 | 68 204 | ✅ yanıtlandı |
+> | 64 012 | 4096 | 68 096 | ✅ yanıtlandı |
+> | 65 000 | 8192 | 73 192 | ✅ yanıtlandı |
+> | 66 012 | 4096 | 70 108 | ❌ `Prompt is too long: 66012 > 65536` |
+> | 100 012 | 4096 | 104 108 | ❌ `Prompt is too long: 100012 > 65536` |
+>
+> Ortadaki iki sütunu sonuncuyla birlikte okuyun: kabul edilen satırların
+> prompt + yanıt toplamı 65 536'nın **üstünde**, 73 192'ye kadar. Sunucu yanıtı
+> saysaydı bu satırlar reddedilirdi. Saymıyor — yalnızca prompt karşılaştırılıyor
+> ve tavan tam 65 536'da: 64 K kabul, 66 K ret.
 >
 > İki sonucu var:
 >

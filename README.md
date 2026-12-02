@@ -473,10 +473,23 @@ one direction or the other:
   decides the prompt is too big; it must not exceed the server's `max_tokens`.
 
 > **Verified against oMLX 0.8.2 (measured, 2026-12-03).** `max_context_window`
-> bounds the **prompt only**; it is *not* a prompt + completion budget. A request
-> with 65 000 prompt tokens and `max_tokens: 8192` (73 192 in total) is accepted
-> and answered normally. The prompt-only ceiling rejects at
-> `Prompt is too long: 100012 tokens > 65536 maximum context length`.
+> bounds the **prompt only**; it is *not* a prompt + completion budget.
+>
+> The boundary, measured on a live server by varying the prompt size:
+>
+> | Prompt tokens | `max_tokens` | Prompt + reply | Result |
+> | ---: | ---: | ---: | :--- |
+> | 52 000 | 4096 | 56 096 | ✅ answered |
+> | 60 012 | 8192 | 68 204 | ✅ answered |
+> | 64 012 | 4096 | 68 096 | ✅ answered |
+> | 65 000 | 8192 | 73 192 | ✅ answered |
+> | 66 012 | 4096 | 70 108 | ❌ `Prompt is too long: 66012 > 65536` |
+> | 100 012 | 4096 | 104 108 | ❌ `Prompt is too long: 100012 > 65536` |
+>
+> Read the two middle columns against the last: the accepted rows all have a
+> prompt + reply total **above** 65 536, up to 73 192. If the server counted the
+> reply, those rows would have been rejected. It does not — only the prompt is
+> compared, and the ceiling sits exactly at 65 536 (64 K accepted, 66 K rejected).
 >
 > Two consequences:
 >
