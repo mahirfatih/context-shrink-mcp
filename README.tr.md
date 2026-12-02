@@ -450,6 +450,23 @@ OpenCode pencereyi bir yönde şaşırır:
 - `limit.output: 4096` — prompt fazla büyük olduğunda OpenCode'un yanıt için
   ayırdığı pay; sunucunun `max_tokens` değerini aşmamalıdır.
 
+> **oMLX 0.8.2'ye karşı ölçülerek doğrulandı (2026-12-03).** `max_context_window`
+> yalnızca **prompt'u** sınırlar; prompt + completion toplamı değildir. 65 000
+> prompt token'ı ve `max_tokens: 8192` (toplam 73 192) içeren istek kabul edilip
+> normal yanıtlanıyor. Sadece-prompt tavanı ise
+> `Prompt is too long: 100012 tokens > 65536 maximum context length` ile reddediyor.
+>
+> İki sonucu var:
+>
+> 1. **`limit.context`'i `output` için yer açmak amacıyla küçültmeyin.** Bir süre
+>    bu README ikisinin 65 536'ya sığması gerektiğini ima ettiği için `context`
+>    8 192'ye yer açsın diye 49 152'ye çekildi. Buna gerek yok ve 16 384 token
+>    kullanılabilir pencere kaybettiriyor. `context` 65 536 kalmalı.
+> 2. **`limit.output` `Prompt is too long` hatasına yol açmaz.** O hata yalnızca
+>    prompt'un boyutundan doğar. Yanıltıcı bir `output: 65536` sunucu için
+>    zararsızdır (hata vermez, kırpar) ama OpenCode'da yanlıştır: sunucunun asla
+>    dolduramayacağı bir yanıt bütçesi ayırır.
+
 **MCP sunucusu — aynı sayıya kırpın.** Girdi, sunucuyu özel bir sanal ortam
 (virtualenv) üzerinden çalıştırır, pencereyi `--max-context` ile sabitleyerek
 sağlayıcı girdisinden sapmasını engeller ve özetleyiciyi yerel modele yöneltir:

@@ -472,6 +472,23 @@ one direction or the other:
 - `limit.output: 4096` — the head-room OpenCode keeps for the reply when it
   decides the prompt is too big; it must not exceed the server's `max_tokens`.
 
+> **Verified against oMLX 0.8.2 (measured, 2026-12-03).** `max_context_window`
+> bounds the **prompt only**; it is *not* a prompt + completion budget. A request
+> with 65 000 prompt tokens and `max_tokens: 8192` (73 192 in total) is accepted
+> and answered normally. The prompt-only ceiling rejects at
+> `Prompt is too long: 100012 tokens > 65536 maximum context length`.
+>
+> Two consequences:
+>
+> 1. **Do not shrink `limit.context` to leave room for `output`.** For a long
+>    time this README implied the pair had to fit in 65 536, so `context` was
+>    lowered to 49 152 to "make room" for 8 192. That is not needed and costs
+>    16 384 tokens of usable window. Keep `context` at 65 536.
+> 2. **`limit.output` does not cause `Prompt is too long`.** That error is raised
+>    by the size of the prompt alone. A misleading `output: 65536` is harmless to
+>    the server (it clamps and truncates rather than erroring) but wrong in
+>    OpenCode, which would reserve a reply budget the server can never fill.
+
 **The MCP server — trim to the same number.** The entry runs the server from a
 dedicated virtualenv, pins the window with `--max-context` so it cannot drift
 from the provider block, and points the summariser at the local model:
